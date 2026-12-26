@@ -62,6 +62,8 @@ final class PlaybackSession {
     /// Playback has reached the creator's end screen (kept here so that views showing the cards
     /// don't redraw on every time tick).
     private(set) var endScreenStarted = false
+    /// Back dismissed the suggestions for this pass through the end screen.
+    var endScreenDismissed = false
     /// The end card the remote has highlighted in the end-screen bubble.
     var endScreenPick: Int?
     /// Up or Down led off the cards: both belong to AVKit's controls again.
@@ -302,6 +304,7 @@ final class PlaybackSession {
         let started = !EndScreen.cards(endCards, at: time).isEmpty
         guard started != endScreenStarted else { return }
         endScreenStarted = started
+        if !started { endScreenDismissed = false }
         endScreenPick = nil
         leftEndScreenCards = false
     }

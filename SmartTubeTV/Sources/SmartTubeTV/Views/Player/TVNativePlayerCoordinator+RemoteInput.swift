@@ -27,15 +27,13 @@ extension TVNativePlayerView.Coordinator {
         }
     }
 
-    /// Up or Down leads onto the cards and off them again. Once the video has ended the bubble
-    /// sits above the transport bar, so only Up leads to it: from the bar's buttons, and from the
-    /// scrubber until the cards were left once, or Up would never reach the buttons.
+    /// Up always returns from the transport controls, even when AVKit focuses an
+    /// unlabeled button or a scrubber narrower than the player.
     private func endScreenTakesVerticalPress(isUp: Bool) -> Bool {
-        guard let vm else { return false }
-        if vm.endScreenPick != nil { return endScreenTakesPresses }
-        guard overlayModel.transportBarVisible else { return !vm.leftEndScreenCards }
-        guard isUp, vm.playbackHasEnded else { return false }
-        return overlayModel.focusedControl != nil || (videoOrScrubberFocused && !vm.leftEndScreenCards)
+        guard let vm, overlayModel.showsEndScreen(for: vm) else { return false }
+        if vm.endScreenPick != nil { return true }
+        if overlayModel.transportBarVisible { return isUp }
+        return isUp || !vm.leftEndScreenCards
     }
 
     /// What Select does now, first match: opens the highlighted end card, plays the Up Next
@@ -61,8 +59,8 @@ extension TVNativePlayerView.Coordinator {
     /// the button it was on, from where Up highlights a card.
     private var endScreenTakesPresses: Bool {
         guard let vm else { return false }
-        return !overlayModel.transportBarVisible
-            || (vm.playbackHasEnded && (videoOrScrubberFocused || vm.endScreenPick != nil))
+        return overlayModel.showsEndScreen(for: vm)
+            && (!overlayModel.transportBarVisible || videoOrScrubberFocused || vm.endScreenPick != nil)
     }
 
     /// AVKit labels none of the transport bar's icon buttons; the overlay shows the focused
@@ -75,7 +73,7 @@ extension TVNativePlayerView.Coordinator {
             return
         }
         videoOrScrubberFocused = view.bounds.width >= controller.view.bounds.width
-        if !videoOrScrubberFocused { vm?.endScreenPick = nil }
+        if overlayModel.panelOverPlayer { vm?.endScreenPick = nil }
         guard let overlay = controller.contentOverlayView, view.bounds.width <= Self.iconButtonMaxWidth,
             let label = view.accessibilityLabel, !label.isEmpty
         else {

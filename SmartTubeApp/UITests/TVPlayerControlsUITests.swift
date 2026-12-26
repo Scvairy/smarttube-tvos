@@ -315,6 +315,16 @@ final class TVEndScreenUITests: XCTestCase {
         return bubble
     }
 
+    func testBackDismissesCardsWithoutClosingPlayer() throws {
+        let bubble = try endScreen()
+        let title = app.staticTexts["player.titleLabel"].firstMatch
+
+        remote.press(.menu)
+
+        XCTAssertTrue(bubble.waitForNonExistence(timeout: 5))
+        assertStays(title, for: 2, "Back closed the player along with the cards")
+    }
+
     /// Right highlights the first card without opening the transport bar, and Select plays it.
     func testRemoteChoosesAnEndCard() throws {
         let bubble = try endScreen()

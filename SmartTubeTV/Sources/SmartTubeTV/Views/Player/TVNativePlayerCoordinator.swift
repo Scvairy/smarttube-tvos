@@ -37,8 +37,8 @@ extension TVNativePlayerView {
         /// scrubber while it shows.
         var videoOrScrubberFocused = false
         private var focusObservation: Task<Void, Never>?
-        /// Back closes Stats for Nerds before it closes the player.
-        private var statsShortcut: TVNativePressShortcut?
+        /// Back closes stats or suggestions before it closes the player.
+        private var backShortcut: TVNativePressShortcut?
 
         init(services: AppServices) { self.services = services }
 
@@ -52,11 +52,20 @@ extension TVNativePlayerView {
                 nativeLog.notice("[native] Up → next chapter")
                 vm.skipToNextChapter()
             }
-            statsShortcut = TVNativePressShortcut(.menu, on: controller.view) { [weak self] in
-                self?.vm?.toggleStatsForNerds()
+            backShortcut = TVNativePressShortcut(.menu, on: controller.view) { [weak self] in
+                guard let vm = self?.vm else { return }
+                if vm.statsForNerdsVisible {
+                    vm.toggleStatsForNerds()
+                } else {
+                    vm.dismissEndScreen()
+                }
             }
-            // Also while the transport bar shows: the stats close before the controls do.
-            statsShortcut?.receivesPress = { true }
+            backShortcut?.receivesPress = { [weak self] in
+                guard let self, let vm else { return false }
+                return vm.statsForNerdsVisible
+                    || (!overlayModel.panelOverPlayer
+                        && (vm.upNext != nil || overlayModel.showsEndScreen(for: vm)))
+            }
             selectShortcut = TVNativePressShortcut(.select, on: controller.view) { [weak self] in
                 self?.selectTarget?()
             }
@@ -112,7 +121,7 @@ extension TVNativePlayerView {
             selectShortcut?.isEnabled =
                 state.endScreenPick != nil || state.upNextVideoId != nil || state.skipSegment != nil
             for shortcut in endScreenShortcuts { shortcut.isEnabled = state.endScreenPickCount > 0 }
-            statsShortcut?.isEnabled = state.statsVisible
+            backShortcut?.isEnabled = state.statsVisible || state.endScreenPickCount > 0 || state.upNextVideoId != nil
             segmentStrip.spans = state.segmentMarkers
             // AVKit may build or rebuild its progress bar at any time; a no-op while attached.
             segmentStrip.attach(in: controller.view)

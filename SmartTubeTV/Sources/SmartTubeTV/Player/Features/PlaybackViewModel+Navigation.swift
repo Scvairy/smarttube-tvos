@@ -158,7 +158,7 @@ extension PlaybackViewModel {
     /// video as ended.
     private func autoplayFromRecommendations() async {
         guard !Task.isCancelled else { return }
-        guard settings.whenVideoEnds.playsRecommendation,
+        guard !session.endScreenDismissed, endScreenPick == nil, settings.whenVideoEnds.playsRecommendation,
             let next = settings.whenVideoEnds == .shuffle ? relatedVideos.randomElement() : relatedVideos.first
         else {
             videoEnded = true

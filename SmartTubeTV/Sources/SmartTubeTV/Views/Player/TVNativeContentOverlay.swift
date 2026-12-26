@@ -17,6 +17,12 @@ final class TVNativeOverlayModel {
     var panelOverPlayer = false
     /// The transport bar's focused icon button, named above it.
     var focusedControl: TVNativeFocusedControl?
+
+    func showsEndScreen(for vm: PlaybackViewModel) -> Bool {
+        vm.showsEndScreenBubble && !panelOverPlayer
+            && (!transportBarVisible || vm.playbackHasEnded || vm.endScreenPick != nil)
+    }
+
     /// The result of a Watch Later or playlist action, shown as a toast.
     var notice: String?
 }
@@ -112,7 +118,7 @@ struct TVNativeContentOverlay: View {
     /// Hidden while Apple's controls or panels are up, except once the video has ended: AVKit
     /// then shows its controls, and the bubble holds the Up Next countdown.
     private var showsEndScreen: Bool {
-        vm.showsEndScreenBubble && !model.panelOverPlayer && (!model.transportBarVisible || vm.playbackHasEnded)
+        model.showsEndScreen(for: vm)
     }
 
     // MARK: Up Next
@@ -135,7 +141,7 @@ struct TVNativeContentOverlay: View {
                 VideoTitle(video: upNext.video, deArrow: thumbnails.deArrow)
                     .font(.callout.weight(.semibold))
                     .lineLimit(2)
-                Text("Press Select to play now")
+                Text("Select to play now · Back to cancel")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

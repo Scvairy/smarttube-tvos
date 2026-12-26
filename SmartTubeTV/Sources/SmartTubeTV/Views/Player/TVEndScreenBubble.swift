@@ -18,6 +18,10 @@ struct TVEndScreenBubble: View {
         VStack(alignment: .leading, spacing: 16) {
             header
                 .frame(width: max(rowWidth, 460), alignment: .leading)
+            if vm.upNext != nil {
+                Text("↑ Choose a card · Back to cancel autoplay")
+                    .font(.caption)
+            }
             HStack(alignment: .top, spacing: Self.spacing) {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                     TVEndScreenCard(

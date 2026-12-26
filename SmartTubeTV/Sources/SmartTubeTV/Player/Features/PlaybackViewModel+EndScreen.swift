@@ -7,7 +7,7 @@ extension PlaybackViewModel {
     /// The creator's end cards the player offers now: none before the end screen starts, or
     /// with Settings › End Cards off.
     var endScreenCards: [EndCard] {
-        guard settings.endCardsEnabled, session.endScreenStarted else { return [] }
+        guard settings.endCardsEnabled, session.endScreenStarted, !session.endScreenDismissed else { return [] }
         return EndScreen.offered(endCards)
     }
 
@@ -33,6 +33,7 @@ extension PlaybackViewModel {
     /// The Up Next countdown that will follow the video: only for a recommendation that autoplay
     /// picks (a queue plays on at once; loop doesn't count down).
     private var expectedUpNextSeconds: Int {
+        guard !videoEnded, endScreenPick == nil else { return 0 }
         let fromQueue = currentVideo?.isInQueue == true
         let countsDown =
             settings.whenVideoEnds.playsRecommendation && !fromQueue && !relatedVideos.isEmpty
@@ -47,11 +48,26 @@ extension PlaybackViewModel {
         #endif
     }
 
+    /// Back dismisses both types of suggestion, even before the countdown starts.
+    func dismissEndScreen() {
+        session.endScreenDismissed = session.endScreenStarted
+        endScreenPick = nil
+        stopRecommendationCountdown()
+    }
+
+    /// Browsing the cards keeps them open without racing the countdown.
+    private func stopRecommendationCountdown() {
+        guard upNext != nil else { return }
+        cancelUpNext()
+        videoEnded = true
+    }
+
     /// Left and Right on the remote: the first press highlights the first or last card; Left past
     /// the first card lets go of the highlight.
     func moveEndScreenPick(by step: Int) {
         let count = endScreenCards.count
         guard count > 0 else { return }
+        stopRecommendationCountdown()
         guard let pick = endScreenPick else {
             endScreenPick = step > 0 ? 0 : count - 1
             return

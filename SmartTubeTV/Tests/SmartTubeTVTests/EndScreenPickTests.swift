@@ -1,3 +1,4 @@
+import AVKit
 import Testing
 import UIKit
 
@@ -41,6 +42,57 @@ struct EndScreenPickTests {
         vm.updateEndScreen(at: 95)
 
         #expect(!vm.leftEndScreenCards)
+    }
+
+    @Test("Returning to the cards after playback stops cancels autoplay and keeps the cards available")
+    func returnToCardsDuringCountdown() {
+        let vm = playerAtEndScreen()
+        vm.enterOrLeaveEndScreenCards()
+        vm.enterOrLeaveEndScreenCards()
+        vm.upNext = UpNextCountdown(video: PlaybackFixtures.video("next"), secondsLeft: 8)
+
+        vm.enterOrLeaveEndScreenCards()
+
+        #expect(vm.upNext == nil)
+        #expect(vm.videoEnded)
+        #expect(vm.endScreenPick == 0)
+        #expect(vm.showsEndScreenBubble)
+    }
+
+    @Test("Back and Up reach the suggestions when playback ends on an unlabeled control")
+    func remoteAfterPlaybackEnds() throws {
+        let vm = playerAtEndScreen()
+        vm.videoEnded = true
+        vm.leftEndScreenCards = true
+        let controller = AVPlayerViewController()
+        let coordinator = TVNativePlayerView.Coordinator(services: AppServices())
+        coordinator.attach(controller: controller, player: vm.player)
+        defer { coordinator.detach() }
+        let video = PlaybackFixtures.video("current")
+        let actions = TVNativePlayerActions(
+            toggleAudioOnly: {}, toggleQueueShuffle: {}, openChannel: {}, openPage: { _ in },
+            saveChannelPlaybackSpeeds: { _, _ in })
+        coordinator.apply(
+            TVNativePlayerState(vm: vm, video: video, settings: vm.settings), vm: vm, actions: actions, video: video)
+        coordinator.overlayModel.transportBarVisible = true
+        let button = UIButton()
+        controller.view.addSubview(button)
+        coordinator.focusMoved(to: button)
+
+        let taps = try #require(controller.view.gestureRecognizers).compactMap { $0 as? UITapGestureRecognizer }
+        for press in [UIPress.PressType.menu, .upArrow] {
+            let handled = taps.contains { tap in
+                guard tap.isEnabled, tap.allowedPressTypes.contains(NSNumber(value: press.rawValue)),
+                    let shortcut = tap.delegate as? TVNativePressShortcut
+                else { return false }
+                return shortcut.receivesPress?() == true
+            }
+            #expect(handled, "Expected the end screen to handle \(press)")
+        }
+
+        vm.enterOrLeaveEndScreenCards()
+        coordinator.focusMoved(to: button)
+        #expect(vm.endScreenPick == 0)
     }
 
     @Test("A click doesn't wait for a swipe of the app's own, only AVKit waits")
