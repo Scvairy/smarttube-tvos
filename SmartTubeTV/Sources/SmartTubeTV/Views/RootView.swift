@@ -13,11 +13,15 @@ public struct RootView: View {
     @State private var cardPresenter = TVCardPresenter()
     @State private var themeMemory = ThemeMemory()
 
-    public init() {}
+    @Binding private var pendingURL: URL?
+
+    public init(pendingURL: Binding<URL?>) {
+        _pendingURL = pendingURL
+    }
 
     public var body: some View {
         Group {
-            MainTVTabView()
+            MainTVTabView(pendingURL: $pendingURL)
                 .tvCardPresenter(cardPresenter, api: api)
                 .tvAppUpdates()
                 .background(TVLongPressScrollStopper())
@@ -108,6 +112,7 @@ extension AppSection {
 // Each section contains a NavigationStack so drill-down is available within it.
 
 struct MainTVTabView: View {
+    @Binding var pendingURL: URL?
     /// The section picked last, at first the top one; while it is nil or no longer in the sidebar, the
     /// top one is open.
     @State private var pickedTab: AppSection?
@@ -174,7 +179,9 @@ struct MainTVTabView: View {
             pickedTab = AppSection.open(nil, in: AppSection.sidebar(store.settings).all)
         }
         // Picked in the Top Shelf.
-        .onOpenURL { url in
+        .onChange(of: pendingURL, initial: true) { _, url in
+            guard let url else { return }
+            pendingURL = nil
             guard let id = VideoLink.videoID(in: url) else { return }
             player.playFromOutside(Video(id: id, title: "", channelTitle: ""))
         }
