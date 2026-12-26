@@ -141,7 +141,7 @@ struct TVNativeContentOverlay: View {
                 VideoTitle(video: upNext.video, deArrow: thumbnails.deArrow)
                     .font(.callout.weight(.semibold))
                     .lineLimit(2)
-                Text("Select to play now · Back to cancel")
+                Text("Press Select to play now")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

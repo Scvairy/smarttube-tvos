@@ -332,7 +332,7 @@ final class TVEndScreenUITests: XCTestCase {
         let released = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: first)
         XCTAssertEqual(XCTWaiter().wait(for: [released], timeout: 5), .completed)
 
-        let ended = app.staticTexts["player.endScreen.ended"].firstMatch
+        let ended = app.descendants(matching: .any)["player.endScreen.ended"].firstMatch
         XCTAssertTrue(ended.waitForExistence(timeout: 45), "The cards did not survive the end of playback")
         assertCardRemoteFocused()
         remote.press(.up)

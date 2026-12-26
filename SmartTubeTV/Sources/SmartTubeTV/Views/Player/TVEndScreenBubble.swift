@@ -1,9 +1,9 @@
 import SmartTubeCore
 import SwiftUI
 
-/// The creator's end cards, together in one bubble in the corner instead of over the video. A
-/// line around it runs down until the next video plays; once the video has ended it also holds
-/// the Up Next countdown. Left and Right highlight a card, Select opens it.
+/// The creator's end cards, together in one bubble in the corner instead of over the video. Once
+/// the video has ended it also holds the Up Next countdown, with a line around it that runs down.
+/// Left and Right highlight a card, Select opens it.
 struct TVEndScreenBubble: View {
     let vm: PlaybackViewModel
 
@@ -18,17 +18,6 @@ struct TVEndScreenBubble: View {
         VStack(alignment: .leading, spacing: 16) {
             header
                 .frame(width: max(rowWidth, 460), alignment: .leading)
-            if vm.upNext != nil {
-                Text("↑ Choose a card · Back to cancel autoplay")
-                    .font(.caption)
-            } else if vm.videoEnded && pick == nil {
-                Text("↑ Choose a card · Back to hide")
-                    .font(.caption)
-                    .accessibilityIdentifier(AccessibilityID.playerEndScreenEnded)
-            } else {
-                Text("← → Choose · Select to play · Back to hide")
-                    .font(.caption)
-            }
             HStack(alignment: .top, spacing: Self.spacing) {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                     TVEndScreenCard(
@@ -57,6 +46,7 @@ struct TVEndScreenBubble: View {
     private var header: some View {
         HStack(spacing: 16) {
             Label("From the creator", systemImage: AppSymbol.endScreenChoose)
+                .accessibilityIdentifier(vm.videoEnded ? AccessibilityID.playerEndScreenEnded : "")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
