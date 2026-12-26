@@ -19,7 +19,7 @@ xcodebuild build -workspace "$root/SmartTube.xcworkspace" -scheme "SmartTube tvO
 
 app="$derived/Build/Products/Release-appletvos/SmartTube tvOS.app"
 for bundle in "$app" "$app/PlugIns/TopShelf.appex"; do
-    codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q runs-as-current-user || {
+    codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q '<string>runs-as-current-user-with-user-independent-keychain</string>' || {
         echo "error: $bundle was signed without the User Management capability" >&2
         exit 1
     }

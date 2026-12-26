@@ -1,6 +1,8 @@
 // Opt-in: the app runs as the Apple TV's current user, so each user has their own sign-in, settings
 // and history, and tvOS restarts the app when the user changes. Pass it to xcodebuild with
 // -xcconfig (scripts/install-on-tv.sh does).
+// The tvOS 16+ privilege allows shared keychain items only on explicit request.
+// Keep the default per-user keychain for every sign-in and Top Shelf item.
 //
 // Not in the project's own settings: the User Management capability needs a paid developer team, and
 // a free Apple ID or atvloadly could not sign the app with it.
