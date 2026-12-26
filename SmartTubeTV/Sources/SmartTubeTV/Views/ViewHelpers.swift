@@ -323,6 +323,8 @@ enum AccessibilityID {
     static let updateAddress = "update.address"
 
     // MARK: Player
+    static let playerEndScreenRemote = "player.endScreen.remote"
+    static let playerEndScreenEnded = "player.endScreen.ended"
     static let playerEndScreen = "player.endScreen"
     static let playerSignIn = "player.signIn"
     static let playerStatsForNerds = "player.statsForNerds"

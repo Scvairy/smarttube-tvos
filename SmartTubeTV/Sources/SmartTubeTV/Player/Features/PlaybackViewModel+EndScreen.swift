@@ -19,25 +19,12 @@ extension PlaybackViewModel {
     /// The video has ended: the Up Next countdown runs, or nothing plays next.
     var playbackHasEnded: Bool { upNext != nil || videoEnded }
 
-    /// How much of the wait for the next video is left (1 → 0), for the line around the bubble.
-    /// Reads the player's clock rather than `currentTime`, which only moves every half second.
-    /// `upNextLeft`: the Up Next countdown's seconds left, between its one-second steps.
+    /// Only the actual autoplay timer draws a ring. The final seconds of the video
+    /// don't count down to anything when autoplay is off or the viewer is browsing.
     func endScreenRemaining(upNextLeft: TimeInterval?) -> Double {
-        let playerTime = player.currentTime().seconds
-        return EndScreen.remainingFraction(
-            of: endCards, at: playerTime.isFinite ? playerTime : currentTime, duration: duration,
-            upNextSeconds: TimeInterval(upNext.map { _ in upNextCountdownSeconds } ?? expectedUpNextSeconds),
-            upNextLeft: upNextLeft)
-    }
-
-    /// The Up Next countdown that will follow the video: only for a recommendation that autoplay
-    /// picks (a queue plays on at once; loop doesn't count down).
-    private var expectedUpNextSeconds: Int {
-        guard !videoEnded, endScreenPick == nil else { return 0 }
-        let fromQueue = currentVideo?.isInQueue == true
-        let countsDown =
-            settings.whenVideoEnds.playsRecommendation && !fromQueue && !relatedVideos.isEmpty
-        return countsDown ? upNextCountdownSeconds : 0
+        guard let upNext, upNextCountdownSeconds > 0 else { return 0 }
+        let left = upNextLeft ?? TimeInterval(upNext.secondsLeft)
+        return min(1, max(0, left / TimeInterval(upNextCountdownSeconds)))
     }
 
     /// Keeps the cards for `load`'s end screen.
@@ -57,6 +44,7 @@ extension PlaybackViewModel {
 
     /// Browsing the cards keeps them open without racing the countdown.
     private func stopRecommendationCountdown() {
+        session.recommendationCancelled = session.endScreenStarted
         guard upNext != nil else { return }
         cancelUpNext()
         videoEnded = true
@@ -68,6 +56,7 @@ extension PlaybackViewModel {
         let count = endScreenCards.count
         guard count > 0 else { return }
         stopRecommendationCountdown()
+        leftEndScreenCards = false
         guard let pick = endScreenPick else {
             endScreenPick = step > 0 ? 0 : count - 1
             return

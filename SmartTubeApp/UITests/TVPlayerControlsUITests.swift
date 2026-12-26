@@ -315,6 +315,34 @@ final class TVEndScreenUITests: XCTestCase {
         return bubble
     }
 
+    private func assertCardRemoteFocused() {
+        let target = app.descendants(matching: .any).matching(identifier: "player.endScreen.remote").firstMatch
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasFocus == true"), object: target)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 4), .completed, "The cards cannot receive swipes")
+    }
+
+    func testUpReturnsToCardsAfterAutomaticPause() throws {
+        let bubble = try endScreen()
+        assertCardRemoteFocused()
+        remote.press(.right)
+        let first = cards.element(boundBy: 0)
+        let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: first)
+        XCTAssertEqual(XCTWaiter().wait(for: [picked], timeout: 5), .completed)
+        remote.press(.down)
+        let released = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: first)
+        XCTAssertEqual(XCTWaiter().wait(for: [released], timeout: 5), .completed)
+
+        let ended = app.staticTexts["player.endScreen.ended"].firstMatch
+        XCTAssertTrue(ended.waitForExistence(timeout: 45), "The cards did not survive the end of playback")
+        assertCardRemoteFocused()
+        remote.press(.up)
+        let returned = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: first)
+        XCTAssertEqual(XCTWaiter().wait(for: [returned], timeout: 5), .completed)
+        remote.press(.menu)
+        XCTAssertTrue(bubble.waitForNonExistence(timeout: 5))
+        assertStays(app.staticTexts["player.titleLabel"].firstMatch, for: 2, "Back closed the paused player")
+    }
+
     func testBackDismissesCardsWithoutClosingPlayer() throws {
         let bubble = try endScreen()
         let title = app.staticTexts["player.titleLabel"].firstMatch

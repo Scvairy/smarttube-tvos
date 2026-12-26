@@ -24,6 +24,7 @@ public struct PlayerView: View {
     @Environment(AuthService.self) var authService
     @Environment(AppServices.self) var services
     @State var pageOverPlayer: PlayerPage?
+    @State var playerOverlay = TVNativeOverlayModel()
     /// True while this PlayerView instance is the top-most visible view.
     /// Guards scenePhase handlers so only the visible instance calls handleForeground/handleBackground,
     /// preventing ghost VMs from resuming audio when a new PlayerView is pushed on top.

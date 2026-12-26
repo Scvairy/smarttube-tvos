@@ -12,9 +12,10 @@ struct TVNativePlayerView: UIViewControllerRepresentable {
     let actions: TVNativePlayerActions
     /// Shown (thumbnail + title) until the first item exists.
     let video: Video
+    let overlayModel: TVNativeOverlayModel
     @Environment(AppServices.self) private var services
 
-    func makeCoordinator() -> Coordinator { Coordinator(services: services) }
+    func makeCoordinator() -> Coordinator { Coordinator(services: services, overlayModel: overlayModel) }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
         TVScanStartCorrection.installOnce()
@@ -104,7 +105,12 @@ extension PlayerView {
                     store.settings.channelPlaybackSpeedNames = names
                 }
             ),
-            video: video
+            video: video, overlayModel: playerOverlay
         )
+        .overlay {
+            if playerOverlay.showsEndScreen(for: vm) {
+                TVEndScreenRemote(vm: vm) { pageOverPlayer = $0 }
+            }
+        }
     }
 }

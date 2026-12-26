@@ -21,6 +21,13 @@ struct TVEndScreenBubble: View {
             if vm.upNext != nil {
                 Text("↑ Choose a card · Back to cancel autoplay")
                     .font(.caption)
+            } else if vm.videoEnded && pick == nil {
+                Text("↑ Choose a card · Back to hide")
+                    .font(.caption)
+                    .accessibilityIdentifier(AccessibilityID.playerEndScreenEnded)
+            } else {
+                Text("← → Choose · Select to play · Back to hide")
+                    .font(.caption)
             }
             HStack(alignment: .top, spacing: Self.spacing) {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
@@ -35,7 +42,11 @@ struct TVEndScreenBubble: View {
             }
         }
         .glassPanel()
-        .overlay { TVEndScreenCountdownLine(vm: vm, cornerRadius: TVCornerRadius.panel) }
+        .overlay {
+            if vm.upNext != nil {
+                TVEndScreenCountdownLine(vm: vm, cornerRadius: TVCornerRadius.panel)
+            }
+        }
         .animation(.snappy(duration: 0.25), value: pick)
         .onAppear { revealed = true }
         .accessibilityElement(children: .contain)
@@ -62,9 +73,7 @@ struct TVEndScreenBubble: View {
     }
 }
 
-/// The line around the bubble: it gets shorter as the wait for the next video runs out. Drawn
-/// every frame from the player's own clock, so it runs down smoothly; between the Up Next
-/// countdown's one-second steps it runs on from the last step.
+/// Interpolate between the countdown's one-second steps.
 private struct TVEndScreenCountdownLine: View {
     let vm: PlaybackViewModel
     let cornerRadius: CGFloat

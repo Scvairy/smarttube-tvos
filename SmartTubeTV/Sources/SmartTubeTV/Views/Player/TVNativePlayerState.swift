@@ -41,6 +41,7 @@ struct TVNativePlayerState: Equatable {
     /// The end-screen bubble's cards (0 while it isn't shown) and the highlighted one.
     var endScreenPickCount: Int
     var endScreenPick: Int?
+    var endScreenOwnsTransport: Bool
     var hasError: Bool
     /// Settings: the phone page is on, so the transport bar has a button for its QR code.
     var offersPhoneCode: Bool
@@ -74,6 +75,7 @@ struct TVNativePlayerState: Equatable {
         upNextVideoId = vm.upNext?.video.id
         endScreenPickCount = vm.showsEndScreenBubble ? vm.endScreenCards.count : 0
         endScreenPick = vm.endScreenPick
+        endScreenOwnsTransport = vm.showsEndScreenBubble && vm.playbackHasEnded
         hasError = vm.error != nil
         offersPhoneCode = settings.phonePageEnabled
     }
@@ -89,6 +91,7 @@ struct TVNativePlayerState: Equatable {
         state.upNextVideoId = nil
         state.endScreenPickCount = 0
         state.endScreenPick = nil
+        state.endScreenOwnsTransport = false
         state.hasError = false
         return state
     }

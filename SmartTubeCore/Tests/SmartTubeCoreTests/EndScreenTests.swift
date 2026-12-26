@@ -47,38 +47,6 @@ struct EndScreenTests {
         #expect(EndScreen.cards([card(.link, startMs: 0)], at: 500).isEmpty)
     }
 
-    // MARK: Countdown ring
-
-    private let ring = [EndScreenTestsCard.video(startMs: 200_000)]
-
-    @Test("The ring is full at the end screen's start and runs down over the rest of the video")
-    func ringRunsDownWithTheVideo() {
-        let full = EndScreen.remainingFraction(
-            of: ring, at: 200, duration: 210, upNextSeconds: 0, upNextLeft: nil)
-        let half = EndScreen.remainingFraction(
-            of: ring, at: 205, duration: 210, upNextSeconds: 0, upNextLeft: nil)
-        let empty = EndScreen.remainingFraction(
-            of: ring, at: 210, duration: 210, upNextSeconds: 0, upNextLeft: nil)
-        #expect(full == 1)
-        #expect(half == 0.5)
-        #expect(empty == 0)
-    }
-
-    @Test("With autoplay the ring also counts the Up Next seconds, and ends when they run out")
-    func ringIncludesUpNext() {
-        // 10 s of video and 10 s of countdown.
-        #expect(
-            EndScreen.remainingFraction(of: ring, at: 205, duration: 210, upNextSeconds: 10, upNextLeft: nil) == 0.75)
-        #expect(EndScreen.remainingFraction(of: ring, at: 210, duration: 210, upNextSeconds: 10, upNextLeft: 5) == 0.25)
-        #expect(EndScreen.remainingFraction(of: ring, at: 210, duration: 210, upNextSeconds: 10, upNextLeft: 0) == 0)
-    }
-
-    @Test("Before the end screen the ring is full; without cards it's empty")
-    func ringBounds() {
-        #expect(EndScreen.remainingFraction(of: ring, at: 100, duration: 210, upNextSeconds: 0, upNextLeft: nil) == 1)
-        #expect(EndScreen.remainingFraction(of: [], at: 205, duration: 210, upNextSeconds: 8, upNextLeft: nil) == 0)
-    }
-
     // MARK: Watch page
 
     @Test("End cards are read out of the watch page's player response")
@@ -139,13 +107,5 @@ struct EndScreenTests {
             + #""aspectRatio":1,"startMs":1,"endMs":2}]"#
         let cards = try JSONDecoder().decode([EndCard].self, from: Data(json.utf8))
         #expect(cards.first?.playlistId == nil)
-    }
-}
-
-private enum EndScreenTestsCard {
-    static func video(startMs: Int) -> EndCard {
-        EndCard(
-            id: "v", style: .video, videoId: "v", title: "v", thumbnailURL: nil, left: 0, top: 0, width: 30,
-            aspectRatio: 1.78, startMs: startMs, endMs: startMs + 10_000)
     }
 }

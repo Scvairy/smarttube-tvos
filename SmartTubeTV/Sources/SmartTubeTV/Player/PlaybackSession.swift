@@ -68,6 +68,7 @@ final class PlaybackSession {
     var endScreenPick: Int?
     /// Up or Down led off the cards: both belong to AVKit's controls again.
     @ObservationIgnored var leftEndScreenCards = false
+    var recommendationCancelled = false
 
     // MARK: Picks
 
@@ -304,7 +305,10 @@ final class PlaybackSession {
         let started = !EndScreen.cards(endCards, at: time).isEmpty
         guard started != endScreenStarted else { return }
         endScreenStarted = started
-        if !started { endScreenDismissed = false }
+        if !started {
+            endScreenDismissed = false
+            recommendationCancelled = false
+        }
         endScreenPick = nil
         leftEndScreenCards = false
     }

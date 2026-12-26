@@ -95,6 +95,20 @@ struct EndScreenPickTests {
         #expect(vm.endScreenPick == 0)
     }
 
+    @Test("Only a running autoplay countdown has a ring, even before the video ends")
+    func ringTracksOnlyAutoplay() {
+        let vm = playerAtEndScreen()
+        vm.duration = 100
+        vm.currentTime = 95
+        vm.upNextCountdownSeconds = 8
+        #expect(vm.endScreenRemaining(upNextLeft: nil) == 0)
+
+        vm.upNext = UpNextCountdown(video: PlaybackFixtures.video("next"), secondsLeft: 4)
+        #expect(vm.endScreenRemaining(upNextLeft: 4) == 0.5)
+        vm.moveEndScreenPick(by: 1)
+        #expect(vm.endScreenRemaining(upNextLeft: nil) == 0)
+    }
+
     @Test("A click doesn't wait for a swipe of the app's own, only AVKit waits")
     func shortcutsDontBlockEachOther() throws {
         let view = UIView()

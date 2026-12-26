@@ -2,7 +2,7 @@ import Foundation
 
 /// What the player makes of a video's end cards. They aren't drawn where the creator placed
 /// them, over the video: once the end screen starts they show together in one bubble in a corner,
-/// with a line around it that runs down until the next video plays.
+/// with a line around it that runs down while the autoplay countdown runs.
 public enum EndScreen {
     /// What choosing a card opens.
     public enum Target: Equatable, Sendable {
@@ -31,20 +31,6 @@ public enum EndScreen {
         let offered = offered(cards)
         guard let start = window(of: offered)?.lowerBound, time >= start else { return [] }
         return offered
-    }
-
-    /// How much of the wait for the next video is left, from 1 at the end screen's start to 0:
-    /// the rest of the video, then the Up Next countdown (`upNextSeconds`, 0 when nothing counts
-    /// down). `upNextLeft` is the countdown's seconds left once it runs.
-    public static func remainingFraction(
-        of cards: [EndCard], at time: TimeInterval, duration: TimeInterval, upNextSeconds: TimeInterval,
-        upNextLeft: TimeInterval?
-    ) -> Double {
-        guard let start = window(of: offered(cards))?.lowerBound else { return 0 }
-        let total = max(duration - start, 0) + upNextSeconds
-        guard total > 0 else { return 0 }
-        let left = max(duration - max(time, start), 0) + (upNextLeft ?? upNextSeconds)
-        return min(max(left / total, 0), 1)
     }
 
     /// From the first card's start to the last card's end, in seconds.

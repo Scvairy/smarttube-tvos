@@ -104,6 +104,27 @@ extension CurrentQueueStoreSharedSuites {
             vm.cancelUpNext()
         }
 
+        @Test("Browsing cards before playback ends cancels autoplay even after leaving the cards")
+        func browseBeforeEnd() async {
+            await CurrentQueueStore.shared.clear()
+            let vm = PlaybackFixtures.player(api: FakePlaybackAPI())
+            vm.settings.whenVideoEnds = .playNext
+            vm.currentVideo = current
+            vm.relatedVideos = [recommended]
+            vm.endCards = [
+                EndCard(
+                    id: "a", style: .video, videoId: "a", title: "A", thumbnailURL: nil,
+                    left: 0, top: 0, width: 10, aspectRatio: 1, startMs: 90_000, endMs: 100_000)
+            ]
+            vm.updateEndScreen(at: 95)
+            vm.enterOrLeaveEndScreenCards()
+            vm.enterOrLeaveEndScreenCards()
+            await vm.advanceAfterPlaybackEnd()
+            #expect(vm.videoEnded)
+            #expect(vm.currentVideo?.id == "current")
+            #expect(vm.showsEndScreenBubble)
+        }
+
         @Test("Skipping to the end pauses the video under the countdown")
         func skipToEndPauses() async throws {
             await CurrentQueueStore.shared.clear()

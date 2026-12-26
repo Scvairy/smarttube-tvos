@@ -54,9 +54,17 @@ extension TVNativePlayerView.Coordinator {
         return nil
     }
 
-    /// The end-screen bubble takes presses while the transport bar is hidden, and once the
-    /// video has ended: AVKit then shows the bar with the scrubber focused, or keeps focus on
-    /// the button it was on, from where Up highlights a card.
+    /// While an info panel or menu is presented, leave it in control. Recheck on
+    /// focus changes in case playback ended while the panel was open.
+    func updateEndScreenTransport() {
+        guard let controller, let state = lastState, controller.presentedViewController == nil else { return }
+        let enabled = !state.endScreenOwnsTransport
+        guard controller.view.isUserInteractionEnabled != enabled else { return }
+        controller.showsPlaybackControls = enabled
+        controller.view.isUserInteractionEnabled = enabled
+    }
+
+    /// Fallback for presses that reach AVKit during a focus transition.
     private var endScreenTakesPresses: Bool {
         guard let vm else { return false }
         return overlayModel.showsEndScreen(for: vm)
@@ -67,6 +75,7 @@ extension TVNativePlayerView.Coordinator {
     /// one's name above it. Wider controls (the info panel's tabs, menu rows) show their own.
     func focusMoved(to view: UIView?) {
         overlayModel.panelOverPlayer = controller?.presentedViewController != nil
+        updateEndScreenTransport()
         guard let view, let controller, view.isDescendant(of: controller.view) else {
             videoOrScrubberFocused = false
             overlayModel.focusedControl = nil

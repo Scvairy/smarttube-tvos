@@ -12,7 +12,7 @@ extension TVNativePlayerView {
         private static let spinnerClassName = "AVLoadingIndicatorView"
 
         let services: AppServices
-        let overlayModel = TVNativeOverlayModel()
+        let overlayModel: TVNativeOverlayModel
         private let segmentStrip = TVSegmentMarkerStrip()
         private(set) weak var vm: PlaybackViewModel?
         private(set) weak var controller: AVPlayerViewController?
@@ -40,7 +40,10 @@ extension TVNativePlayerView {
         /// Back closes stats or suggestions before it closes the player.
         private var backShortcut: TVNativePressShortcut?
 
-        init(services: AppServices) { self.services = services }
+        init(services: AppServices, overlayModel: TVNativeOverlayModel = TVNativeOverlayModel()) {
+            self.services = services
+            self.overlayModel = overlayModel
+        }
 
         func attach(controller: AVPlayerViewController, player: AVPlayer) {
             self.controller = controller
@@ -116,6 +119,7 @@ extension TVNativePlayerView {
             if previous?.chapters != state.chapters {
                 TVNativeChapterMarkers.apply(state.chapters, to: player?.currentItem)
             }
+            updateEndScreenTransport()
             chapterShortcut?.isEnabled =
                 state.upSkipsToNextChapter && !state.chapters.isEmpty && state.endScreenPickCount == 0
             selectShortcut?.isEnabled =
