@@ -116,6 +116,9 @@ extension PhoneSetting {
                 $0 == .auto ? String(localized: "Auto") : $0.rawValue
             },
             choice("Display Mode", \.tvDisplayMode, options: AppSettings.TVDisplayMode.allCases, name: \.pickerLabel),
+            choice("Video Title Size", \.playerTitleSize, options: AppSettings.PlayerTitleSize.allCases) {
+                String(localized: $0.title)
+            },
             toggle("Surround Sound", \.surroundSound),
             choice(
                 "Preferred Audio Language", \.preferredAudioLanguage, options: SettingsView.audioLanguageCodes,

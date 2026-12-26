@@ -30,6 +30,7 @@ extension AppSettings {
         case whenVideoEnds
         case keepUpWithLive
         case upSkipsToNextChapter
+        case playerTitleSize
         case endCardsEnabled
         case queueShuffleEnabled
         case cardSize
@@ -99,6 +100,8 @@ extension AppSettings {
         keepUpWithLive = c.safeDecode(Bool.self, forKey: .keepUpWithLive, default: defaults.keepUpWithLive)
         upSkipsToNextChapter = c.safeDecode(
             Bool.self, forKey: .upSkipsToNextChapter, default: defaults.upSkipsToNextChapter)
+        playerTitleSize = c.safeDecode(
+            PlayerTitleSize.self, forKey: .playerTitleSize, default: defaults.playerTitleSize)
         endCardsEnabled = c.safeDecode(Bool.self, forKey: .endCardsEnabled, default: defaults.endCardsEnabled)
         queueShuffleEnabled = c.safeDecode(
             Bool.self, forKey: .queueShuffleEnabled, default: defaults.queueShuffleEnabled)

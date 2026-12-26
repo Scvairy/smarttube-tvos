@@ -209,9 +209,6 @@ struct TVNativeControlsOverlay: View {
 
     /// tvOS's title-safe area, which the safe area itself can't be relied on for here.
     static let titleSafeInsets = EdgeInsets(top: 60, leading: 80, bottom: 60, trailing: 80)
-    /// Less room above and below the title than beside it, so the glass stays a slim bar.
-    private static let titleGlassInsets = EdgeInsets(top: 16, leading: 28, bottom: 16, trailing: 28)
-
     var body: some View {
         @Bindable var model = model
         ZStack {
@@ -261,22 +258,11 @@ struct TVNativeControlsOverlay: View {
     /// Top left, on glass, which keeps it legible over any video. While something shows in the top
     /// right, a longer title wraps sooner.
     private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.title2.weight(.bold))
-                .lineLimit(2)
-            if !channelAndAge.isEmpty {
-                Text(channelAndAge)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        }
-        .glassPanel(insets: Self.titleGlassInsets)
-        .padding(.trailing, titleTrailingRoom)
-        .padding(Self.titleSafeInsets)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityHidden(!showsControls)
+        PlayerTitlePanel(title: title, channelAndAge: channelAndAge, size: vm.settings.playerTitleSize)
+            .padding(.trailing, titleTrailingRoom)
+            .padding(Self.titleSafeInsets)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .accessibilityHidden(!showsControls)
     }
 
     private func focusedControlLabel(_ control: TVNativeFocusedControl) -> some View {
@@ -285,6 +271,57 @@ struct TVNativeControlsOverlay: View {
             .glassCapsule(.small)
             .fixedSize()
             .position(x: control.frame.midX, y: control.frame.minY - 36)
+    }
+}
+
+/// Shared by the transport overlay and the live size preview in Settings.
+struct PlayerTitlePanel: View {
+    let title: String
+    let channelAndAge: String
+    let size: AppSettings.PlayerTitleSize
+
+    /// Less room above and below the title than beside it, so the glass stays a slim bar.
+    private var titleGlassInsets: EdgeInsets {
+        let vertical: CGFloat =
+            switch size {
+            case .small: 8
+            case .medium: 12
+            case .large: 16
+            }
+        return EdgeInsets(top: vertical, leading: 28, bottom: vertical, trailing: 28)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(size.titleFont.weight(.bold))
+                .lineLimit(2)
+            if !channelAndAge.isEmpty {
+                Text(channelAndAge)
+                    .font(size.channelFont.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .glassPanel(insets: titleGlassInsets)
+    }
+}
+
+private extension AppSettings.PlayerTitleSize {
+    var titleFont: Font {
+        switch self {
+        case .small: .callout
+        case .medium: .headline
+        case .large: .title2
+        }
+    }
+
+    var channelFont: Font {
+        switch self {
+        case .small: .caption2
+        case .medium: .caption
+        case .large: .callout
+        }
     }
 }
 

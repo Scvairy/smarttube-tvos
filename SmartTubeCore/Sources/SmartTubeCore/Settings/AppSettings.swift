@@ -26,6 +26,13 @@ public struct AppSettings: Codable, Equatable {
     /// Mirrors Android's `PlayerData.controlsHideTimeoutMs`. Default: 4.
     public var controlsHideTimeout: Int
 
+    public enum PlayerTitleSize: String, Codable, CaseIterable, Sendable {
+        case small, medium, large
+    }
+
+    /// The title and channel shown with the player's transport controls.
+    public var playerTitleSize: PlayerTitleSize
+
     public enum VideoEndAction: String, Codable, CaseIterable, Sendable {
         case stop, playNext, shuffle, loop
 
@@ -278,6 +285,7 @@ public struct AppSettings: Codable, Equatable {
         whenVideoEnds = .playNext
         keepUpWithLive = false
         upSkipsToNextChapter = false
+        playerTitleSize = .large
         endCardsEnabled = true
         queueShuffleEnabled = false
         cardSize = .medium

@@ -310,6 +310,13 @@ final class TVSettingsUITests: XCTestCase {
             "The quality picker did not open its options")
     }
 
+    func testPlayerTitleSize() throws {
+        open(.player)
+        XCTAssertTrue(element("settings.playerTitleSize").waitForExistence(timeout: 10))
+        try change("settings.playerTitleSize", to: "Small", with: .down)
+        try change("settings.playerTitleSize", to: "Large", with: .down)
+    }
+
     func testPlaybackSpeedShowsBothDecimals() throws {
         open(.player)
         XCTAssertTrue(element("settings.preferredQualityPicker").waitForExistence(timeout: 10), "No Player page")

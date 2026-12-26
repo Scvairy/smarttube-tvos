@@ -20,6 +20,18 @@ struct PhoneSettingsTests {
         { $0.id == id }
     }
 
+    @Test("The original player title size is large and a smaller choice survives a restart")
+    func playerTitleSize() throws {
+        var settings = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        #expect(row("Video Title Size", in: settings)?.value == 2)
+        try change(#"{"set":{"id":"Video Title Size","value":0}}"#, &settings)
+
+        let data = try JSONEncoder().encode(settings)
+        let restored = try JSONDecoder().decode(AppSettings.self, from: data)
+        #expect(row("Video Title Size", in: restored)?.value == 0)
+        #expect(restored.cardSize == .medium)
+    }
+
     @Test("Every setting shows the value it is set to, for each of its options")
     func everySettingComesBack() {
         var settings = AppSettings()

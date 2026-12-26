@@ -327,6 +327,7 @@ enum AccessibilityID {
     static let playerSignIn = "player.signIn"
     static let playerStatsForNerds = "player.statsForNerds"
     static func playerEndCard(_ cardId: String) -> String { "player.endCard.\(cardId)" }
+    static let settingsPlayerTitleSize = "settings.playerTitleSize"
     static let settingsEndCards = "settings.endCards"
     static let settingsWhenVideoEnds = "settings.whenVideoEnds"
 
