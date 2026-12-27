@@ -95,6 +95,22 @@ struct EndScreenPickTests {
         #expect(vm.endScreenPick == 0)
     }
 
+    @Test("The Up Next card takes the place of the creator's cards; Back cancels it and brings none back")
+    func upNextReplacesTheCards() {
+        let vm = playerAtEndScreen()
+        #expect(vm.showsEndScreenBubble)
+        vm.upNext = UpNextCountdown(video: PlaybackFixtures.video("next"), secondsLeft: 8)
+
+        #expect(!vm.showsEndScreenBubble)
+        let state = TVNativePlayerState(vm: vm, video: PlaybackFixtures.video("v"), settings: AppSettings())
+        #expect(state.endScreenOwnsTransport)
+
+        vm.dismissEndScreen()
+        #expect(vm.upNext == nil)
+        #expect(vm.videoEnded)
+        #expect(!vm.showsEndScreenBubble)
+    }
+
     @Test("Only a running autoplay countdown has a ring, even before the video ends")
     func ringTracksOnlyAutoplay() {
         let vm = playerAtEndScreen()

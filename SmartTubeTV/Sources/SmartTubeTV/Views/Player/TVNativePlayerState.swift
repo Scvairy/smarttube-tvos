@@ -75,7 +75,7 @@ struct TVNativePlayerState: Equatable {
         upNextVideoId = vm.upNext?.video.id
         endScreenPickCount = vm.showsEndScreenBubble ? vm.endScreenCards.count : 0
         endScreenPick = vm.endScreenPick
-        endScreenOwnsTransport = vm.showsEndScreenBubble && vm.playbackHasEnded
+        endScreenOwnsTransport = vm.upNext != nil || (vm.showsEndScreenBubble && vm.videoEnded)
         hasError = vm.error != nil
         offersPhoneCode = settings.phonePageEnabled
     }

@@ -1,6 +1,12 @@
 import SmartTubeCore
 
 extension PlaybackViewModel {
+    /// The playing video's channel; `opened` is the video the player was opened with.
+    func channelId(orOf opened: Video) -> String? {
+        let id = playerInfo?.video.channelId ?? (currentVideo ?? opened).channelId
+        return id?.isEmpty == false ? id : nil
+    }
+
     /// The playing video's title as the cards show it: DeArrow's when that is on, as uploaded, else in English. The player
     /// response's title, last, is in whatever language YouTube picked for it.
     var displayTitle: String {

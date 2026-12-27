@@ -1,9 +1,8 @@
 import SmartTubeCore
 import SwiftUI
 
-/// The creator's end cards, together in one bubble in the corner instead of over the video. Once
-/// the video has ended it also holds the Up Next countdown, with a line around it that runs down.
-/// Left and Right highlight a card, Select opens it.
+/// The creator's end cards, together in one bubble in the corner instead of over the video. Left
+/// and Right highlight a card, Select opens it. The Up Next card takes its place.
 struct TVEndScreenBubble: View {
     let vm: PlaybackViewModel
 
@@ -16,7 +15,10 @@ struct TVEndScreenBubble: View {
         let pick = vm.endScreenPick.flatMap { cards.indices.contains($0) ? $0 : nil }
         let rowWidth = CGFloat(cards.count) * Self.cardWidth + CGFloat(max(cards.count - 1, 0)) * Self.spacing
         VStack(alignment: .leading, spacing: 16) {
-            header
+            Label("From the creator", systemImage: AppSymbol.endScreenChoose)
+                .accessibilityIdentifier(vm.videoEnded ? AccessibilityID.playerEndScreenEnded : "")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
                 .frame(width: max(rowWidth, 460), alignment: .leading)
             HStack(alignment: .top, spacing: Self.spacing) {
                 ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
@@ -31,61 +33,10 @@ struct TVEndScreenBubble: View {
             }
         }
         .glassPanel()
-        .overlay {
-            if vm.upNext != nil {
-                TVEndScreenCountdownLine(vm: vm, cornerRadius: TVCornerRadius.panel)
-            }
-        }
         .animation(.snappy(duration: 0.25), value: pick)
         .onAppear { revealed = true }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.playerEndScreen)
-    }
-
-    /// "From the creator", and once the video has ended, what plays next and when.
-    private var header: some View {
-        HStack(spacing: 16) {
-            Label("From the creator", systemImage: AppSymbol.endScreenChoose)
-                .accessibilityIdentifier(vm.videoEnded ? AccessibilityID.playerEndScreenEnded : "")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            if let upNext = vm.upNext {
-                Text("Up Next in \(upNext.secondsLeft) · \(title(of: upNext.video))")
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-            }
-        }
-    }
-
-    private func title(of video: Video) -> String {
-        VideoTitle.known(for: video, deArrow: vm.settings.deArrowEnabled)
-    }
-}
-
-/// Interpolate between the countdown's one-second steps.
-private struct TVEndScreenCountdownLine: View {
-    let vm: PlaybackViewModel
-    let cornerRadius: CGFloat
-
-    private static let lineWidth: CGFloat = 4
-    @State private var lastUpNextStep = Date()
-
-    var body: some View {
-        TimelineView(.animation) { context in
-            RoundedRectangle(cornerRadius: cornerRadius - Self.lineWidth / 2)
-                .trim(from: 0, to: vm.endScreenRemaining(upNextLeft: upNextLeft(at: context.date)))
-                .stroke(.primary.opacity(0.85), style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
-                .padding(Self.lineWidth / 2)
-        }
-        .onChange(of: vm.upNext?.secondsLeft) { lastUpNextStep = Date() }
-        .accessibilityHidden(true)
-    }
-
-    private func upNextLeft(at date: Date) -> TimeInterval? {
-        guard let secondsLeft = vm.upNext?.secondsLeft else { return nil }
-        let sinceStep = min(max(date.timeIntervalSince(lastUpNextStep), 0), 1)
-        return max(TimeInterval(secondsLeft) - sinceStep, 0)
     }
 }
 

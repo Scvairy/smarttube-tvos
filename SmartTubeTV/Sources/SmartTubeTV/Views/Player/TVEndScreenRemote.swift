@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// AVKit's content overlay cannot receive focus. Give the visible cards a focus
+/// AVKit's content overlay cannot receive focus. Give the visible cards (the creator's, or Up Next) a focus
 /// target above the player so tvOS translates both trackpad swipes and clicks
 /// into moves, including when AVKit pauses at the end.
 struct TVEndScreenRemote: View {
@@ -14,13 +14,14 @@ struct TVEndScreenRemote: View {
             .focusable()
             .focused($focused)
             .accessibilityElement()
-            .accessibilityLabel("From the creator")
+            .accessibilityLabel(vm.upNext?.video.title ?? String(localized: "From the creator"))
             .accessibilityIdentifier(AccessibilityID.playerEndScreenRemote)
             .onAppear { focused = true }
             .onChange(of: vm.playbackHasEnded) { _, ended in
                 if ended { focused = true }
             }
             .onMoveCommand { direction in
+                guard vm.upNext == nil else { return }
                 switch direction {
                 case .left: vm.moveEndScreenPick(by: -1)
                 case .right: vm.moveEndScreenPick(by: 1)

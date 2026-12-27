@@ -27,6 +27,25 @@ extension TVNativePlayerView.Coordinator {
         }
     }
 
+    /// Up from the transport bar's buttons, its top row, goes on to the channel's name in the title.
+    func attachChannelShortcuts(to view: UIView) {
+        let focusChannel: () -> Void = { [weak self] in self?.overlayModel.channelFocused = true }
+        channelShortcuts = [
+            TVNativePressShortcut(.upArrow, on: view, action: focusChannel),
+            TVNativePressShortcut(swipe: .up, on: view, action: focusChannel),
+        ]
+        for shortcut in channelShortcuts {
+            shortcut.isEnabled = true
+            shortcut.receivesPress = { [weak self] in self?.channelTakesUp ?? false }
+        }
+    }
+
+    private var channelTakesUp: Bool {
+        guard let vm, let video else { return false }
+        return overlayModel.transportBarVisible && !overlayModel.panelOverPlayer && overlayModel.focusedControl != nil
+            && vm.channelId(orOf: video) != nil && !overlayModel.showsEndScreen(for: vm)
+    }
+
     /// Up always returns from the transport controls, even when AVKit focuses an
     /// unlabeled button or a scrubber narrower than the player.
     private func endScreenTakesVerticalPress(isUp: Bool) -> Bool {
@@ -61,6 +80,8 @@ extension TVNativePlayerView.Coordinator {
         let enabled = !state.endScreenOwnsTransport
         guard controller.view.isUserInteractionEnabled != enabled else { return }
         controller.showsPlaybackControls = enabled
+        // AVKit hides its controls without telling its delegate.
+        if !enabled { overlayModel.transportBarVisible = false }
         controller.view.isUserInteractionEnabled = enabled
     }
 

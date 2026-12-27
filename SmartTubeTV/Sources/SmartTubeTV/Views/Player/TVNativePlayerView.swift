@@ -93,12 +93,7 @@ extension PlayerView {
                     store.settings.audioOnlyMode = vm.isAudioOnlyMode
                 },
                 toggleQueueShuffle: { store.settings.queueShuffleEnabled.toggle() },
-                openChannel: {
-                    let channelId = vm.playerInfo?.video.channelId ?? (vm.currentVideo ?? video).channelId
-                    if let channelId, !channelId.isEmpty {
-                        pageOverPlayer = .channel(id: channelId)
-                    }
-                },
+                openChannel: openChannel,
                 openPage: { page in pageOverPlayer = page },
                 saveChannelPlaybackSpeeds: { speeds, names in
                     store.settings.channelPlaybackSpeeds = speeds
@@ -108,9 +103,15 @@ extension PlayerView {
             video: video, overlayModel: playerOverlay
         )
         .overlay {
-            if playerOverlay.showsEndScreen(for: vm) {
+            TVPlayerTitle(vm: vm, model: playerOverlay, video: video, openChannel: openChannel)
+            if playerOverlay.showsEndScreen(for: vm) || (vm.upNext != nil && !playerOverlay.panelOverPlayer) {
                 TVEndScreenRemote(vm: vm) { pageOverPlayer = $0 }
             }
         }
+    }
+
+    private func openChannel() {
+        guard let channelId = vm.channelId(orOf: video) else { return }
+        pageOverPlayer = .channel(id: channelId)
     }
 }

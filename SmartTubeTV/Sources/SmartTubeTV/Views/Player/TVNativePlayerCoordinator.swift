@@ -33,6 +33,7 @@ extension TVNativePlayerView {
         /// Left and Right (clicks or swipes) highlight an end card, and so does the first Up or
         /// Down; Select opens it.
         var endScreenShortcuts: [TVNativePressShortcut] = []
+        var channelShortcuts: [TVNativePressShortcut] = []
         /// AVKit's full-width focus container: the video while the transport bar is hidden, the
         /// scrubber while it shows.
         var videoOrScrubberFocused = false
@@ -78,6 +79,7 @@ extension TVNativePlayerView {
                 return selectTarget != nil
             }
             attachEndScreenShortcuts(to: controller.view)
+            attachChannelShortcuts(to: controller.view)
             focusObservation = Task { [weak self] in
                 for await note in NotificationCenter.default.notifications(named: UIFocusSystem.didUpdateNotification) {
                     let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext

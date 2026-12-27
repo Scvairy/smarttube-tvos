@@ -118,6 +118,45 @@ final class TVNativePlayerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["player.titleLabel"].firstMatch.exists, "Back closed the player")
     }
 
+    /// The channel's name in the title, a button only while it has focus. `hasFocus` often stays
+    /// false here although the button is highlighted and takes Select.
+    private var focusedChannel: XCUIElement {
+        app.buttons["player.channel"].firstMatch
+    }
+
+    private func focusChannel() throws {
+        try showMenuButtons()
+        remote.press(.up)
+        guard focusedChannel.waitForExistence(timeout: 5) else {
+            try captureAndFail("Up did not reach the channel's name", in: app)
+        }
+    }
+
+    /// Up from the controls reaches the channel's name in the title, Down goes back to them.
+    func testChannelNameInTheTitleOpensTheChannel() throws {
+        try focusChannel()
+        remote.press(.down)
+        XCTAssertTrue(focusedChannel.waitForNonExistence(timeout: 5), "Down did not leave the channel's name")
+        try focusChannel()
+        remote.press(.select)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["channel.view"].firstMatch.waitForExistence(timeout: 15),
+            "Select did not open the channel")
+    }
+
+    /// Back on the channel's name returns to the player instead of closing it.
+    func testBackFromTheChannelNameKeepsThePlayer() throws {
+        try focusChannel()
+        remote.press(.menu)
+        XCTAssertTrue(focusedChannel.waitForNonExistence(timeout: 5), "Back did not leave the channel's name")
+        let playerFocus = app.descendants(matching: .any).matching(
+            NSPredicate(format: "hasFocus == true AND identifier != 'player.channel'")
+        ).firstMatch
+        XCTAssertTrue(playerFocus.waitForExistence(timeout: 5), "Back did not give focus to the player")
+        assertStays(app.staticTexts["player.titleLabel"].firstMatch, for: 2, "Back closed the player")
+        try showMenuButtons()
+    }
+
     /// The Quality menu lists the HLS stream's own heights (the response's formats have no URLs).
     func testQualityMenuListsTheStreamsHeights() throws {
         try showMenuButtons()
@@ -351,6 +390,23 @@ final class TVEndScreenUITests: XCTestCase {
 
         XCTAssertTrue(bubble.waitForNonExistence(timeout: 5))
         assertStays(title, for: 2, "Back closed the player along with the cards")
+    }
+
+    /// With the cards left alone, the Up Next card replaces them, and Back cancels autoplay.
+    func testBackCancelsUpNext() throws {
+        let bubble = try endScreen()
+        let upNext = app.descendants(matching: .any)["player.upNext"].firstMatch
+        guard upNext.waitForExistence(timeout: 45) else {
+            try captureAndFail("The Up Next card did not show", in: app)
+        }
+        XCTAssertFalse(bubble.exists, "The creator's cards stayed under the Up Next card")
+        captureState("up next", in: app)
+        let title = app.staticTexts["player.titleLabel"].firstMatch
+        let endedTitle = title.label
+        remote.press(.menu)
+        XCTAssertTrue(upNext.waitForNonExistence(timeout: 5), "Back did not cancel autoplay")
+        assertStays(title, for: 10, "Back closed the player")
+        XCTAssertEqual(title.label, endedTitle, "The next video played after Back")
     }
 
     /// Right highlights the first card without opening the transport bar, and Select plays it.

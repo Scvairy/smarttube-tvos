@@ -18,6 +18,10 @@ final class TVNativeOverlayModel {
     /// The transport bar's focused icon button, named above it.
     var focusedControl: TVNativeFocusedControl?
 
+    /// The channel's name in the title has focus. AVKit keeps focus among its own controls, so the
+    /// coordinator hands it over (`TVPlayerTitle`).
+    var channelFocused = false
+
     func showsEndScreen(for vm: PlaybackViewModel) -> Bool {
         vm.showsEndScreenBubble && !panelOverPlayer
             && (!transportBarVisible || vm.playbackHasEnded || vm.endScreenPick != nil)
@@ -102,9 +106,9 @@ struct TVNativeContentOverlay: View {
                             insertion: .scale(scale: 0.6, anchor: .bottomTrailing).combined(with: .opacity),
                             removal: .opacity))
             }
-            // Once the video has ended, the end screen's bubble holds the countdown.
-            if let upNext = vm.upNext, !showsEndScreen {
-                upNextCard(upNext)
+            if let upNext = vm.upNext {
+                TVUpNextCard(vm: vm, upNext: upNext)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -116,39 +120,9 @@ struct TVNativeContentOverlay: View {
     // MARK: End screen
 
     /// Hidden while Apple's controls or panels are up, except once the video has ended: AVKit
-    /// then shows its controls, and the bubble holds the Up Next countdown.
+    /// then shows its controls.
     private var showsEndScreen: Bool {
         model.showsEndScreen(for: vm)
-    }
-
-    // MARK: Up Next
-
-    /// Select plays the video at once (`selectShortcut`).
-    private func upNextCard(_ upNext: UpNextCountdown) -> some View {
-        HStack(spacing: 24) {
-            ThumbnailImage(
-                urls: ([upNext.video.thumbnailURL].compactMap { $0 } + upNext.video.thumbnailFallbackURLs).uniqued(),
-                maxPointSize: 256, deArrowVideoId: thumbnails.deArrowVideoId(for: upNext.video)
-            ) { _ in
-                ArtworkPlaceholder()
-            }
-            .frame(width: 256, height: 144)
-            .clipShape(.rect(cornerRadius: TVCornerRadius.thumbnail))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Up Next in \(upNext.secondsLeft)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                VideoTitle(video: upNext.video, deArrow: thumbnails.deArrow)
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(2)
-                Text("Press Select to play now")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: 732, alignment: .leading)
-        .glassPanel()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
     /// A network block says what to do next (sign in, or sign in again).
@@ -198,8 +172,8 @@ struct TVNativeContentOverlay: View {
     }
 }
 
-/// What comes and goes with Apple's controls: the title, the focused button's name, and the
-/// toasts; and Stats for Nerds. Its hosting controller ignores the overlay's safe area:
+/// What comes and goes with Apple's controls: the focused button's name and the toasts; and
+/// Stats for Nerds. Its hosting controller ignores the overlay's safe area:
 /// AVKit shrinks that to a 230-point strip while one of its menus is open, which pushed the title
 /// and the stats off the top of the screen.
 struct TVNativeControlsOverlay: View {
@@ -212,9 +186,6 @@ struct TVNativeControlsOverlay: View {
     var body: some View {
         @Bindable var model = model
         ZStack {
-            titleBlock
-                .opacity(showsControls ? 1 : 0)
-                .animation(.easeInOut(duration: 0.35), value: showsControls)
             if vm.statsForNerdsVisible {
                 StatsForNerdsOverlay(snapshot: vm.statsSnapshot, steps: vm.timelineLines)
             }
@@ -229,99 +200,12 @@ struct TVNativeControlsOverlay: View {
         .allowsHitTesting(false)
     }
 
-    /// What the title leaves to the top right corner.
-    private var titleTrailingRoom: CGFloat {
-        vm.statsForNerdsVisible ? StatsForNerdsOverlay.panelWidth + 40 : 0
-    }
-
-    /// With Apple's controls (the transport bar and its tabs): they fade out as the video plays
-    /// on, and the title and shade go with them.
-    private var showsControls: Bool { model.transportBarVisible && model.hadItem && vm.error == nil }
-
-    /// The video playing now: this view is built once, with the video the player opened with,
-    /// and autoplay or the queue moves on from it.
-    private var current: Video { vm.currentVideo ?? video }
-
-    private var title: String {
-        vm.displayTitle.isEmpty ? current.title : vm.displayTitle
-    }
-
-    /// "Channel · 3 days ago"; a live or upcoming stream has no age.
-    private var channelAndAge: String {
-        let channel = vm.playerInfo?.video.channelTitle ?? current.channelTitle
-        let isLive = vm.playerInfo?.video.isLive ?? current.isLive
-        let published = isLive || current.isUpcoming ? nil : (current.publishedAt ?? vm.publishedAt)
-        return [channel, published.flatMap { VideoAge.label(publishedAt: $0) }]
-            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    /// Top left, on glass, which keeps it legible over any video. While something shows in the top
-    /// right, a longer title wraps sooner.
-    private var titleBlock: some View {
-        PlayerTitlePanel(title: title, channelAndAge: channelAndAge, size: vm.settings.playerTitleSize)
-            .padding(.trailing, titleTrailingRoom)
-            .padding(Self.titleSafeInsets)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .accessibilityHidden(!showsControls)
-    }
-
     private func focusedControlLabel(_ control: TVNativeFocusedControl) -> some View {
         Text(control.label)
             .font(.caption.weight(.semibold))
             .glassCapsule(.small)
             .fixedSize()
             .position(x: control.frame.midX, y: control.frame.minY - 36)
-    }
-}
-
-/// Shared by the transport overlay and the live size preview in Settings.
-struct PlayerTitlePanel: View {
-    let title: String
-    let channelAndAge: String
-    let size: AppSettings.PlayerTitleSize
-
-    /// Less room above and below the title than beside it, so the glass stays a slim bar.
-    private var titleGlassInsets: EdgeInsets {
-        let vertical: CGFloat =
-            switch size {
-            case .small: 8
-            case .medium: 12
-            case .large: 16
-            }
-        return EdgeInsets(top: vertical, leading: 28, bottom: vertical, trailing: 28)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(size.titleFont.weight(.bold))
-                .lineLimit(2)
-            if !channelAndAge.isEmpty {
-                Text(channelAndAge)
-                    .font(size.channelFont.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-        }
-        .glassPanel(insets: titleGlassInsets)
-    }
-}
-
-private extension AppSettings.PlayerTitleSize {
-    var titleFont: Font {
-        switch self {
-        case .small: .callout
-        case .medium: .headline
-        case .large: .title2
-        }
-    }
-
-    var channelFont: Font {
-        switch self {
-        case .small: .caption2
-        case .medium: .caption
-        case .large: .callout
-        }
     }
 }
 

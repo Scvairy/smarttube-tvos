@@ -55,7 +55,7 @@ extension SettingsView {
             }
             .showingSample { size in
                 PlayerTitlePanel(
-                    title: String(localized: "Earth from Space in 4K"), channelAndAge: "SmartTube", size: size)
+                    title: String(localized: "Earth from Space in 4K"), channel: "SmartTube", size: size)
             }
             .accessibilityIdentifier(AccessibilityID.settingsPlayerTitleSize)
             // Where the Apple TV's output has more than two channels.
