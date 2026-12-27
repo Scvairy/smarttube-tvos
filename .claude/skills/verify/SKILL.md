@@ -19,7 +19,7 @@ Arguments go to the app. It takes about 35 s on a warm build.
 - To check a flow that needs the remote (focus, Back, menus), write or run a UI test: `just test-ui-one <id>`.
 
 ## Gotchas
-- Mute playback with `player.isMuted = true` on `PlaybackViewModel.player` in a throwaway edit, and revert it before committing.
+- Debug builds play without sound when any launch argument starts with `--uitesting` (`PlayerStage`).
 - The simulator can't decode VP9/AV1. A stream that fails there can still play on a real Apple TV, so check which stream
   was *selected* in the logs or the playback dump.
 - Signed-out, the home screen shows a sign-in banner and no subscriptions. Signed-in flows need a signed-in simulator

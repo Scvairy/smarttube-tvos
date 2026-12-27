@@ -5,6 +5,13 @@ import AVFoundation
 final class PlayerStage {
     let player = AVPlayer()
 
+    init() {
+        #if DEBUG
+        // UI tests play videos on the Mac of whoever runs them.
+        player.isMuted = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--uitesting") }
+        #endif
+    }
+
     /// Puts `item` in the player. Every route, quality switch and way back to an earlier item goes
     /// through here.
     /// - Parameter startupBuffer: the seconds of video that are enough to start with. The system
