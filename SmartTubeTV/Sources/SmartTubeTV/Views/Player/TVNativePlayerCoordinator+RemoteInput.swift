@@ -56,7 +56,7 @@ extension TVNativePlayerView.Coordinator {
     }
 
     /// What Select does now, first match: opens the highlighted end card, plays the Up Next
-    /// video, skips the segment. Nil leaves the press to AVKit.
+    /// video, skips the segment or goes back to it. Nil leaves the press to AVKit.
     func selectAction() -> (() -> Void)? {
         guard let vm, let state = lastState else { return nil }
         if state.endScreenPick != nil, endScreenTakesPresses {
@@ -67,8 +67,8 @@ extension TVNativePlayerView.Coordinator {
         if state.upNextVideoId != nil, state.endScreenPick == nil, videoOrScrubberFocused {
             return { vm.playUpNextNow() }
         }
-        if state.skipSegment != nil, !overlayModel.transportBarVisible {
-            return { vm.skipToastSegment() }
+        if let button = state.segmentButton, overlayModel.showsSegmentButton(for: vm) {
+            return { vm.press(button) }
         }
         return nil
     }
@@ -97,6 +97,7 @@ extension TVNativePlayerView.Coordinator {
     func focusMoved(to view: UIView?) {
         overlayModel.panelOverPlayer = controller?.presentedViewController != nil
         updateEndScreenTransport()
+        updateReturnItem()
         guard let view, let controller, view.isDescendant(of: controller.view) else {
             videoOrScrubberFocused = false
             overlayModel.focusedControl = nil

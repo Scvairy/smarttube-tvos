@@ -11,10 +11,10 @@ extension PlaybackViewModel {
         return EndScreen.offered(endCards)
     }
 
-    /// The bubble with the cards. It steps aside for the Skip button and the Up Next card, which
+    /// The bubble with the cards. It steps aside for a segment's button and the Up Next card, which
     /// sit in its corner.
     var showsEndScreenBubble: Bool {
-        !endScreenCards.isEmpty && currentToastSegment == nil && upNext == nil
+        !endScreenCards.isEmpty && segmentButton == nil && upNext == nil
     }
 
     /// The video has ended: the Up Next countdown runs, or nothing plays next.
