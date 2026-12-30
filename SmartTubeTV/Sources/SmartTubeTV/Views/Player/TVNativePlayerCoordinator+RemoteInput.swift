@@ -95,9 +95,9 @@ extension TVNativePlayerView.Coordinator {
     /// AVKit labels none of the transport bar's icon buttons; the overlay shows the focused
     /// one's name above it. Wider controls (the info panel's tabs, menu rows) show their own.
     func focusMoved(to view: UIView?) {
+        defer { updateReturnItem() }
         overlayModel.panelOverPlayer = controller?.presentedViewController != nil
         updateEndScreenTransport()
-        updateReturnItem()
         guard let view, let controller, view.isDescendant(of: controller.view) else {
             videoOrScrubberFocused = false
             overlayModel.focusedControl = nil

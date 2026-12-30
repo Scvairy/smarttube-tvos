@@ -189,11 +189,11 @@ extension TVNativePlayerView {
             controller.transportBarCustomMenuItems = menuItems(for: lastState, vm: vm, actions: actions)
         }
 
-        /// Adds or removes the transport bar's Undo Skip. A skip while a menu or panel is open
-        /// waits until it closes, as new menu items would close it.
+        /// Adds or removes the transport bar's Undo Skip. Waits while a menu or panel is open, which
+        /// new menu items would close, and while a button has focus: the next press would hit another.
         func updateReturnItem() {
             guard let lastState, lastState.canReturnToSkipped != hasReturnItem,
-                controller?.presentedViewController == nil
+                controller?.presentedViewController == nil, overlayModel.focusedControl == nil
             else { return }
             rebuildMenus()
         }

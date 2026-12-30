@@ -100,8 +100,9 @@ struct TVNativeContentOverlay: View {
                     .padding(.bottom, 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
-            // A "show Skip button" segment, or one that was just skipped. Not focusable and not one of AVKit's contextual actions:
-            // those take focus, and with it every press but Select. Select is `selectShortcut`.
+            // A "show Skip button" segment, or one that was just skipped. Not focusable and not one
+            // of AVKit's contextual actions: those take focus, and with it every press but Select.
+            // Select is `selectShortcut`.
             if let button = vm.segmentButton, model.showsSegmentButton(for: vm) {
                 Text(button == .skip ? "Skip" : "Undo Skip")
                     .font(.callout.weight(.semibold))

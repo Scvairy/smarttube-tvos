@@ -166,7 +166,6 @@ struct UndoSkipTests {
     @Test("Select goes back; under Apple's controls the press is theirs")
     func selectGoesBack() throws {
         let vm = player([sponsor(10, 30)])
-        vm.checkSponsorSkip(at: 10)
         let coordinator = TVNativePlayerView.Coordinator(services: AppServices())
         let controller = AVPlayerViewController()
         coordinator.attach(controller: controller, player: vm.player)
@@ -176,8 +175,17 @@ struct UndoSkipTests {
         let actions = TVNativePlayerActions(
             toggleAudioOnly: {}, toggleQueueShuffle: {}, openChannel: {}, openPage: { _ in },
             saveChannelPlaybackSpeeds: { _, _ in })
-        coordinator.apply(
-            TVNativePlayerState(vm: vm, video: video, settings: vm.settings), vm: vm, actions: actions, video: video)
+        func apply() {
+            let state = TVNativePlayerState(vm: vm, video: video, settings: vm.settings)
+            coordinator.apply(state, vm: vm, actions: actions, video: video)
+        }
+        apply()
+        // A skip while a transport bar button has focus doesn't move the buttons under it.
+        coordinator.overlayModel.focusedControl = TVNativeFocusedControl(label: "Like", frame: .zero)
+        vm.checkSponsorSkip(at: 10)
+        apply()
+        #expect(controller.transportBarCustomMenuItems.first?.title == "Like")
+        coordinator.focusMoved(to: nil)
 
         #expect(controller.transportBarCustomMenuItems.first?.title == "Undo Skip")
 
